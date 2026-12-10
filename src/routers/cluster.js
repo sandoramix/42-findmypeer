@@ -2,6 +2,7 @@ import { Router } from "express";
 import { fetchPeers } from "./peers.js";
 import { createCanvas, loadImage, registerFont } from 'canvas';
 import path from "path";
+import { readFile } from "fs/promises";
 import { getClusterByIdOrThrow, getClusterConfigs } from "../utils/cluster_utils.js";
 
 registerFont("src/assets/fonts/futura-bold.ttf", {family: "futura-bold"})
@@ -204,14 +205,20 @@ clusterRouter.get(`/:id/generate`, async (req, res) => {
 
 // UTILS ----------------------------------------------------------------------
 
+// canvas 3 rejects SVGs without explicit width/height, so add the viewBox size.
+async function loadSvg(svgPath) {
+	const svg = await readFile(svgPath, "utf8");
+	return loadImage(Buffer.from(svg.replace("<svg ", `<svg width="1400" height="980" `)));
+}
+
 export async function loadClusterImages() {
 	const backgroundImagePath = path.join(__dirname, '../assets/img/wallpaper.jpg');
 	const pcSvgPath = path.join(__dirname, '../assets/svg/pc.svg');
 	const pcSvgActivePath = path.join(__dirname, '../assets/svg/pc-active.svg');
 	const pcSvgOccupiedPath = path.join(__dirname, '../assets/svg/pc-occupied.svg');
 
-	pcSvg = await loadImage(pcSvgPath);
-	pcSvgActive = await loadImage(pcSvgActivePath);
-	pcSvgOccupied = await loadImage(pcSvgOccupiedPath);
+	pcSvg = await loadSvg(pcSvgPath);
+	pcSvgActive = await loadSvg(pcSvgActivePath);
+	pcSvgOccupied = await loadSvg(pcSvgOccupiedPath);
 	backgroundImage = await loadImage(backgroundImagePath);
 }
